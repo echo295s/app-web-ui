@@ -6,7 +6,7 @@
     <title>日用品管理</title>
     <link rel="icon" href="../../favicon.ico" />
     <link rel="stylesheet" href="../../style.css?app=app-web-ui" />
-    <link rel="stylesheet" href="./style.css?v=batch-state" />
+    <link rel="stylesheet" href="./style.css?v=modes" />
   </head>
   <body>
     <main>
@@ -18,10 +18,17 @@
       <p id="local-file-message" class="supply-status" role="status" hidden>
         この画面をファイルとして開くと、品目を追加できません。Web サーバーのログイン画面から日用品管理を開いてください。
       </p>
-      <div class="supplies-toolbar supply-actions">
-        <button id="refresh-button" type="button">再読み込み</button>
-        <button id="add-item-button" type="button" disabled>品目を追加</button>
-        <button id="save-states-button" class="submit-button" type="button" disabled>状態を登録</button>
+      <div class="supplies-toolbar">
+        <div class="preset-tabs" role="group" aria-label="モード">
+          <button class="preset-tab active" type="button" data-mode="shopping" aria-pressed="true">買物</button>
+          <button class="preset-tab" type="button" data-mode="registration" aria-pressed="false">登録</button>
+          <button class="preset-tab" type="button" data-mode="editing" aria-pressed="false">編集</button>
+        </div>
+        <div class="supply-actions">
+          <button id="refresh-button" type="button">再読み込み</button>
+          <button id="add-item-button" type="button" disabled hidden>品目を追加</button>
+          <button id="save-states-button" class="submit-button" type="button" disabled>状態を登録</button>
+        </div>
       </div>
 
       <p id="list-status" class="supply-status" role="status"></p>
@@ -34,10 +41,6 @@
             <label>
               品名
               <input id="item-name" type="text" required autofocus />
-            </label>
-            <label id="initial-state" class="supply-check">
-              <input id="item-needed" type="checkbox" />
-              必要
             </label>
             <fieldset class="shop-fields">
               <legend>販売店</legend>
@@ -69,6 +72,6 @@
         document.querySelector("#local-file-message").hidden = false;
       }
     </script>
-    <script type="module" src="./js/index.js?v=needed-label"></script>
+    <script type="module" src="./js/index.js?v=modes"></script>
   </body>
 </html>
