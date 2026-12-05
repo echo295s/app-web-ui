@@ -22,6 +22,44 @@
   background: #111;
 }
 
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  flex: 0 1 18rem;
+}
+
+.mode-tabs .preset-tab {
+  min-width: 0;
+}
+
+.supplies-toolbar > .supply-actions {
+  margin-inline-start: auto;
+}
+
+@media (min-width: 601px) {
+  .supplies-toolbar {
+    align-items: flex-end;
+    margin-bottom: 8px;
+    padding-bottom: 0;
+    border-bottom: 1px solid #444;
+  }
+
+  .mode-tabs {
+    border-bottom: 0;
+  }
+
+  .supplies-toolbar > .supply-actions {
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-width: 600px) {
+  .mode-tabs {
+    flex-basis: 100%;
+  }
+}
+
 .supplies-toolbar button,
 .supply-actions button {
   min-height: 44px;

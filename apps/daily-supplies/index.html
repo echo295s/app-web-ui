@@ -6,7 +6,7 @@
     <title>日用品管理</title>
     <link rel="icon" href="../../favicon.ico" />
     <link rel="stylesheet" href="../../style.css?app=app-web-ui" />
-    <link rel="stylesheet" href="./style.css?v=modes" />
+    <link rel="stylesheet" href="./style.css?v=tab-divider" />
   </head>
   <body>
     <main>
@@ -19,7 +19,7 @@
         この画面をファイルとして開くと、品目を追加できません。Web サーバーのログイン画面から日用品管理を開いてください。
       </p>
       <div class="supplies-toolbar">
-        <div class="preset-tabs" role="group" aria-label="モード">
+        <div class="preset-tabs mode-tabs" role="group" aria-label="モード">
           <button class="preset-tab active" type="button" data-mode="shopping" aria-pressed="true">買物</button>
           <button class="preset-tab" type="button" data-mode="registration" aria-pressed="false">登録</button>
           <button class="preset-tab" type="button" data-mode="editing" aria-pressed="false">編集</button>
@@ -72,6 +72,6 @@
         document.querySelector("#local-file-message").hidden = false;
       }
     </script>
-    <script type="module" src="./js/index.js?v=modes"></script>
+    <script type="module" src="./js/index.js?v=tab-layout"></script>
   </body>
 </html>
