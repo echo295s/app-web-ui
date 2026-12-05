@@ -4,10 +4,10 @@ import { requireSession, setupLogout } from "../../../js/authenticated-page.js";
 import { getSessionToken } from "../../../js/session.js";
 
 const ITEM_TYPE = "daily-supplies-item";
-const SHOP_TYPE = "daily-supplies-shop";
 const STATE_TYPE = "daily-supplies-states";
 const collator = new Intl.Collator("ja");
 const byName = (first, second) => collator.compare(first, second);
+const stateLabel = (needed) => needed ? "必要" : "いまは不要";
 
 function readData(record) {
   try {
@@ -82,7 +82,6 @@ function init() {
   const logoutButton = document.querySelector("#logout-button");
 
   let items = [];
-  let shops = new Set();
   const pendingStates = new Map();
   const itemControls = new Map();
   const shopCounts = [];
@@ -93,9 +92,6 @@ function init() {
 
   function updateSaveButton() {
     saveStatesButton.disabled = busy || pendingStates.size === 0;
-    saveStatesButton.textContent = pendingStates.size
-      ? `状態を登録（${pendingStates.size}件）`
-      : "状態を登録";
   }
 
   function setBusy(value) {
@@ -151,7 +147,7 @@ function init() {
     }
     for (const { checkbox, status } of itemControls.get(item.id)) {
       checkbox.checked = needed;
-      status.textContent = needed ? "買う" : "いまは不要";
+      status.textContent = stateLabel(needed);
     }
     listStatus.textContent = "";
     updateShopCounts();
@@ -164,10 +160,10 @@ function init() {
     const checkbox = element("input");
     checkbox.type = "checkbox";
     checkbox.checked = isNeeded(item);
-    checkbox.setAttribute("aria-label", `${item.name}を買う`);
+    checkbox.setAttribute("aria-label", `${item.name}：必要`);
     checkbox.addEventListener("change", () => changeNeeded(item, checkbox.checked));
     const details = element("div");
-    const status = element("span", "supply-state", checkbox.checked ? "買う" : "いまは不要");
+    const status = element("span", "supply-state", stateLabel(checkbox.checked));
     details.append(element("strong", "", item.name), status);
     label.append(checkbox, details);
     if (!itemControls.has(item.id)) {
@@ -218,7 +214,6 @@ function init() {
     const success = await runOperation(listStatus, "読み込み中…", "一覧を読み込めませんでした。再読み込みしてください。", async () => {
       const { records } = await api("list");
       const nextItems = [];
-      const nextShops = new Set();
       const savedStates = new Map();
       for (const record of records) {
         const data = readData(record);
@@ -230,14 +225,10 @@ function init() {
             }
           }
         }
-        if (data?.type === SHOP_TYPE && typeof data.name === "string") {
-          nextShops.add(data.name);
-        }
         if (data?.type === ITEM_TYPE && typeof data.name === "string" &&
             typeof data.needed === "boolean" && Array.isArray(data.shops) &&
             data.shops.length > 0 && data.shops.every((shop) => typeof shop === "string")) {
           nextItems.push({ ...data, initialNeeded: data.needed, id: record.id });
-          data.shops.forEach((shop) => nextShops.add(shop));
         }
       }
       const nextItemsById = new Map(nextItems.map((item) => {
@@ -251,7 +242,6 @@ function init() {
         }
       }
       items = nextItems;
-      shops = nextShops;
       loaded = true;
     });
     if (success) {
@@ -283,8 +273,8 @@ function init() {
     return [...shopOptions.querySelectorAll("input:checked")].map((checkbox) => checkbox.value);
   }
 
-  function renderShopOptions(selection) {
-    const options = [...shops].sort(byName).map((shop) => {
+  function renderShopOptions(shops, selection = shops) {
+    const options = [...new Set(shops)].sort(byName).map((shop) => {
       const label = element("label", "supply-check");
       const checkbox = element("input");
       checkbox.type = "checkbox";
@@ -311,35 +301,29 @@ function init() {
     dialog.showModal();
   }
 
-  async function addShop() {
+  function addShop() {
     const name = newShopInput.value.trim();
     if (!name) {
       editorStatus.textContent = "店名を入力してください。";
       newShopInput.focus();
       return;
     }
-    const selection = selectedShops();
-    if (!shops.has(name)) {
-      const success = await runOperation(editorStatus, "店を登録中…", "店を登録できませんでした。", async () => {
-        await api("create", { rawData: { type: SHOP_TYPE, name } });
-        shops.add(name);
-      });
-      if (!success) {
-        return;
-      }
-    }
-    renderShopOptions([...selection, name]);
+    const shops = Array.from(shopOptions.querySelectorAll("input"), (input) => input.value);
+    renderShopOptions([...shops, name], [...selectedShops(), name]);
     newShopInput.value = "";
-    editorStatus.textContent = `${name}を販売店に選びました。`;
+    editorStatus.textContent = "";
     newShopInput.focus();
   }
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const name = nameInput.value.trim();
+    if (newShopInput.value.trim()) {
+      addShop();
+    }
     const selection = selectedShops();
     if (!name || selection.length === 0) {
-      editorStatus.textContent = name ? "販売店を1つ以上選んでください。" : "品名を入力してください。";
+      editorStatus.textContent = name ? "販売店を1つ以上指定してください。" : "品名を入力してください。";
       (name ? shopOptions.querySelector("input") ?? newShopInput : nameInput).focus();
       return;
     }
