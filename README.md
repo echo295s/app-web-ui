@@ -7,10 +7,15 @@ https://echo295s.github.io/app-web-ui/
 - `index.html`: ログインページ
 - `apps/index.html`: ログイン後のアプリ選択ページ
 - `apps/data-management/`: データ管理アプリ
-- `apps/dummy/`: ダミーアプリ
+- `apps/daily-supplies/`: 日用品管理アプリ（買い物リスト、販売店の登録）
 - `js/`: 共通の認証、API 呼び出し、`sessionStorage` によるトークン管理
 - `style.css`: 共通スタイル
 - `gas/`: Google Apps Script API コード
+
+## ローカルで開く
+
+リポジトリのルートで `python -m http.server 8765 --bind 127.0.0.1` を実行し、ブラウザーで [ログイン画面](http://127.0.0.1:8765/) を開きます。
+ログイン後、アプリ選択画面から日用品管理を開きます。
 
 ## 設定
 

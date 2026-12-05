@@ -1,0 +1,155 @@
+.supplies-toolbar,
+.supply-actions,
+.shop-heading,
+.supply-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.supply-actions {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.supplies-toolbar button,
+.supply-actions button {
+  min-height: 44px;
+}
+
+.shop-list {
+  display: grid;
+  gap: 14px;
+}
+
+.shop-card {
+  gap: 8px;
+  margin: 0;
+}
+
+.shop-heading h2 {
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.shop-count {
+  color: #bbb;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-count.complete {
+  color: #86efac;
+  font-weight: 700;
+}
+
+.supply-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.supply-row {
+  padding: 10px 0;
+  border-top: 1px solid #333;
+}
+
+.supply-row:first-child {
+  border-top: 0;
+}
+
+.supply-row:last-child {
+  padding-bottom: 0;
+}
+
+.supply-row > div:first-child {
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.supply-state {
+  display: block;
+  margin-top: 4px;
+  color: #bbb;
+  font-size: 0.85rem;
+}
+
+.supply-status {
+  color: #ccc;
+  overflow-wrap: anywhere;
+}
+
+.supply-status:empty {
+  display: none;
+}
+
+#item-dialog {
+  box-sizing: border-box;
+  width: min(32rem, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 20px;
+  border: 1px solid #555;
+  border-radius: 8px;
+  background: #171717;
+  color: inherit;
+}
+
+#item-dialog::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+.item-fields {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.shop-fields {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #444;
+  border-radius: 4px;
+}
+
+.shop-options {
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.supply-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.supply-check input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.new-shop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.editor-actions .danger-button {
+  margin-right: auto;
+}
+
+#editor-status {
+  margin: 0;
+}
