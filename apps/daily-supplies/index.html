@@ -6,7 +6,7 @@
     <title>日用品管理</title>
     <link rel="icon" href="../../favicon.ico" />
     <link rel="stylesheet" href="../../style.css?app=app-web-ui-footer-row" />
-    <link rel="stylesheet" href="./style.css?v=purchase-undo" />
+    <link rel="stylesheet" href="./style.css?v=mobile-footer-actions" />
   </head>
   <body>
     <main>
@@ -22,10 +22,6 @@
           <button class="preset-tab active" type="button" data-mode="shopping" aria-pressed="true">買物</button>
           <button class="preset-tab" type="button" data-mode="registration" aria-pressed="false">登録</button>
           <button class="preset-tab" type="button" data-mode="editing" aria-pressed="false">編集</button>
-        </div>
-        <div class="supply-actions">
-          <button id="add-item-button" type="button" disabled hidden>品目を追加</button>
-          <button id="save-states-button" class="submit-button" type="button" disabled>状態を登録</button>
         </div>
       </div>
 
@@ -61,10 +57,16 @@
         </form>
       </dialog>
 
-      <div class="logout-area">
-        <a class="button-link" href="../index.html">アプリ選択へ</a>
-        <button id="logout-button" type="button">ログアウト</button>
-      </div>
+      <footer class="supplies-footer">
+        <div class="supply-actions">
+          <button id="add-item-button" class="submit-button" type="button" disabled hidden>品目を追加</button>
+          <button id="save-states-button" class="submit-button" type="button" disabled>状態を登録</button>
+        </div>
+        <div class="logout-area">
+          <a class="button-link" href="../index.html">アプリ選択へ</a>
+          <button id="logout-button" type="button">ログアウト</button>
+        </div>
+      </footer>
     </main>
     <script>
       if (location.protocol === "file:") {

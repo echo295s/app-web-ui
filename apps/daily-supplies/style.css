@@ -33,8 +33,20 @@
   min-width: 0;
 }
 
-.supplies-toolbar > .supply-actions {
-  margin-inline-start: auto;
+.supplies-footer {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.supplies-footer .logout-area {
+  margin-top: 0;
+}
+
+@media (max-width: 720px) {
+  .supplies-footer > .supply-actions > button {
+    width: 100%;
+  }
 }
 
 @media (min-width: 601px) {
@@ -47,10 +59,6 @@
 
   .mode-tabs {
     border-bottom: 0;
-  }
-
-  .supplies-toolbar > .supply-actions {
-    margin-bottom: 4px;
   }
 }
 
