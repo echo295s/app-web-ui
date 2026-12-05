@@ -5,6 +5,7 @@ import { getSessionToken } from "../../../js/session.js";
 
 const ITEM_TYPE = "daily-supplies-item";
 const SHOP_TYPE = "daily-supplies-shop";
+const STATE_TYPE = "daily-supplies-states";
 const collator = new Intl.Collator("ja");
 const byName = (first, second) => collator.compare(first, second);
 
@@ -16,12 +17,9 @@ function readData(record) {
   }
 }
 
-function groupItems(items, shoppingOnly) {
+function groupItems(items) {
   const groups = new Map();
   for (const item of items) {
-    if (shoppingOnly && !item.needed) {
-      continue;
-    }
     for (const name of new Set(item.shops)) {
       if (!groups.has(name)) {
         groups.set(name, { name, items: [], neededCount: 0 });
@@ -63,10 +61,9 @@ function init() {
     return;
   }
 
-  const shoppingView = document.querySelector("#shopping-view");
-  const allView = document.querySelector("#all-view");
   const refreshButton = document.querySelector("#refresh-button");
   const addItemButton = document.querySelector("#add-item-button");
+  const saveStatesButton = document.querySelector("#save-states-button");
   const listStatus = document.querySelector("#list-status");
   const shopList = document.querySelector("#shop-list");
   const dialog = document.querySelector("#item-dialog");
@@ -75,6 +72,7 @@ function init() {
   const itemFields = document.querySelector("#item-fields");
   const nameInput = document.querySelector("#item-name");
   const neededInput = document.querySelector("#item-needed");
+  const initialState = document.querySelector("#initial-state");
   const shopOptions = document.querySelector("#shop-options");
   const newShopInput = document.querySelector("#new-shop-name");
   const addShopButton = document.querySelector("#add-shop-button");
@@ -85,19 +83,29 @@ function init() {
 
   let items = [];
   let shops = new Set();
-  let shoppingOnly = true;
+  const pendingStates = new Map();
+  const itemControls = new Map();
+  const shopCounts = [];
   let loaded = false;
   let busy = false;
   let editingItem = null;
   let editorTrigger = null;
+
+  function updateSaveButton() {
+    saveStatesButton.disabled = busy || pendingStates.size === 0;
+    saveStatesButton.textContent = pendingStates.size
+      ? `状態を登録（${pendingStates.size}件）`
+      : "状態を登録";
+  }
 
   function setBusy(value) {
     busy = value;
     refreshButton.disabled = value;
     addItemButton.disabled = value || !loaded;
     itemFields.disabled = value;
-    shopList.querySelectorAll("button").forEach((button) => {
-      button.disabled = value;
+    updateSaveButton();
+    shopList.querySelectorAll("button, input").forEach((control) => {
+      control.disabled = value;
     });
   }
 
@@ -119,41 +127,71 @@ function init() {
     }
   }
 
-  function itemButton(label, item, onClick) {
-    const button = element("button", "", label);
-    button.type = "button";
-    button.disabled = busy;
-    button.setAttribute("aria-label", `${item.name}：${label}`);
-    button.addEventListener("click", () => onClick(button));
-    return button;
+  function isNeeded(item) {
+    return pendingStates.get(item.id) ?? item.needed;
+  }
+
+  function updateShopCounts() {
+    const total = items.filter(isNeeded).length;
+    for (const { group, count } of shopCounts) {
+      const needed = group.items.filter(isNeeded).length;
+      const complete = total > 0 && needed === total;
+      count.textContent = total > 0
+        ? `${needed}/${total}品${complete ? " · 全品そろう" : ""}`
+        : "買うものなし";
+      count.classList.toggle("complete", complete);
+    }
+  }
+
+  function changeNeeded(item, needed) {
+    if (needed === item.needed) {
+      pendingStates.delete(item.id);
+    } else {
+      pendingStates.set(item.id, needed);
+    }
+    for (const { checkbox, status } of itemControls.get(item.id)) {
+      checkbox.checked = needed;
+      status.textContent = needed ? "買う" : "いまは不要";
+    }
+    listStatus.textContent = "";
+    updateShopCounts();
+    updateSaveButton();
   }
 
   function renderItem(item) {
     const row = element("li", "supply-row");
+    const label = element("label", "supply-check");
+    const checkbox = element("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = isNeeded(item);
+    checkbox.setAttribute("aria-label", `${item.name}を買う`);
+    checkbox.addEventListener("change", () => changeNeeded(item, checkbox.checked));
     const details = element("div");
-    details.append(element("strong", "", item.name));
-    if (!shoppingOnly) {
-      details.append(element("span", "supply-state", item.needed ? "買う" : "いまは不要"));
+    const status = element("span", "supply-state", checkbox.checked ? "買う" : "いまは不要");
+    details.append(element("strong", "", item.name), status);
+    label.append(checkbox, details);
+    if (!itemControls.has(item.id)) {
+      itemControls.set(item.id, []);
     }
+    itemControls.get(item.id).push({ checkbox, status });
 
     const actions = element("div", "supply-actions");
-    actions.append(itemButton(item.needed ? "購入済み" : "買う", item, (button) => {
-      changeNeeded(item, button);
-    }));
-    if (!shoppingOnly) {
-      actions.append(itemButton("編集", item, (button) => openEditor(item, button)));
-    }
-    row.append(details, actions);
+    const editButton = element("button", "", "編集");
+    editButton.type = "button";
+    editButton.setAttribute("aria-label", `${item.name}：編集`);
+    editButton.addEventListener("click", () => openEditor(item, editButton));
+    actions.append(editButton);
+    row.append(label, actions);
     return row;
   }
 
   function renderList() {
-    const groups = groupItems(items, shoppingOnly);
-    const totalNeeded = items.filter((item) => item.needed).length;
+    const groups = groupItems(items);
+    itemControls.clear();
+    shopCounts.length = 0;
     shopList.replaceChildren();
     if (groups.length === 0) {
-      const message = shoppingOnly ? "買うものはありません。" : "日用品を追加してください。";
-      shopList.append(element("p", "empty-message", message));
+      shopList.append(element("p", "empty-message", "日用品を追加してください。"));
       return;
     }
 
@@ -161,11 +199,9 @@ function init() {
       const card = element("section", "panel shop-card");
       const heading = element("div", "shop-heading");
       heading.append(element("h2", "", group.name));
-      if (totalNeeded > 0) {
-        const complete = group.neededCount === totalNeeded;
-        const count = `${group.neededCount}/${totalNeeded}品${complete ? " · 全品そろう" : ""}`;
-        heading.append(element("span", complete ? "shop-count complete" : "shop-count", count));
-      }
+      const count = element("span", "shop-count");
+      heading.append(count);
+      shopCounts.push({ group, count });
 
       const rows = element("ul", "supply-items");
       group.items.sort((first, second) =>
@@ -175,17 +211,7 @@ function init() {
       card.append(heading, rows);
       shopList.append(card);
     }
-  }
-
-  function changeView(onlyNeeded) {
-    shoppingOnly = onlyNeeded;
-    for (const [button, selected] of [[shoppingView, onlyNeeded], [allView, !onlyNeeded]]) {
-      button.classList.toggle("active", selected);
-      button.setAttribute("aria-pressed", String(selected));
-    }
-    if (loaded) {
-      renderList();
-    }
+    updateShopCounts();
   }
 
   async function load() {
@@ -193,16 +219,35 @@ function init() {
       const { records } = await api("list");
       const nextItems = [];
       const nextShops = new Set();
+      const savedStates = new Map();
       for (const record of records) {
         const data = readData(record);
+        // GAS lists appended records in sheet order. Later batches override earlier choices.
+        if (data?.type === STATE_TYPE && data.states && typeof data.states === "object") {
+          for (const [id, needed] of Object.entries(data.states)) {
+            if (typeof needed === "boolean") {
+              savedStates.set(id, needed);
+            }
+          }
+        }
         if (data?.type === SHOP_TYPE && typeof data.name === "string") {
           nextShops.add(data.name);
         }
         if (data?.type === ITEM_TYPE && typeof data.name === "string" &&
             typeof data.needed === "boolean" && Array.isArray(data.shops) &&
             data.shops.length > 0 && data.shops.every((shop) => typeof shop === "string")) {
-          nextItems.push({ ...data, id: record.id });
+          nextItems.push({ ...data, initialNeeded: data.needed, id: record.id });
           data.shops.forEach((shop) => nextShops.add(shop));
+        }
+      }
+      const nextItemsById = new Map(nextItems.map((item) => {
+        item.needed = savedStates.get(item.id) ?? item.initialNeeded;
+        return [item.id, item];
+      }));
+      for (const [id, needed] of pendingStates) {
+        const item = nextItemsById.get(id);
+        if (!item || item.needed === needed) {
+          pendingStates.delete(id);
         }
       }
       items = nextItems;
@@ -214,29 +259,23 @@ function init() {
     }
   }
 
-  async function changeNeeded(item, button) {
-    const restoreFocus = document.activeElement === button;
-    const success = await runOperation(listStatus, "状態を保存中…", "状態を保存できませんでした。再読み込みして確認してください。", async () => {
-      const { record } = await api("read", { id: item.id });
-      const data = readData(record);
-      if (data?.type !== ITEM_TYPE) {
-        throw new Error("品目が見つかりません。");
+  async function saveStates() {
+    if (pendingStates.size === 0) {
+      return;
+    }
+    const count = pendingStates.size;
+    const success = await runOperation(listStatus, "状態を登録中…", "登録に失敗しました。変更は画面に残っています。", async () => {
+      await api("create", {
+        rawData: { type: STATE_TYPE, states: Object.fromEntries(pendingStates) },
+      });
+      for (const item of items) {
+        item.needed = isNeeded(item);
       }
-      const updated = { ...data, needed: !item.needed };
-      if (data.needed !== updated.needed) {
-        await api("update", { id: item.id, rawData: updated });
-      }
-      Object.assign(item, updated);
-      item.shops.forEach((shop) => shops.add(shop));
+      pendingStates.clear();
     });
     if (success) {
       renderList();
-      listStatus.textContent = `${item.name}を「${item.needed ? "買う" : "いまは不要"}」にしました。`;
-      if (restoreFocus && document.activeElement === document.body) {
-        (shoppingOnly ? shoppingView : allView).focus();
-      }
-    } else if (restoreFocus && document.activeElement === document.body && button.isConnected) {
-      button.focus();
+      listStatus.textContent = `${count}件の状態を登録しました。`;
     }
   }
 
@@ -265,7 +304,8 @@ function init() {
     listStatus.textContent = "";
     itemHeading.textContent = item ? "品目を編集" : "品目を追加";
     nameInput.value = item?.name ?? "";
-    neededInput.checked = item?.needed ?? true;
+    initialState.hidden = item !== null;
+    neededInput.checked = true;
     deleteItemButton.hidden = item === null;
     renderShopOptions(item?.shops ?? []);
     dialog.showModal();
@@ -303,14 +343,15 @@ function init() {
       (name ? shopOptions.querySelector("input") ?? newShopInput : nameInput).focus();
       return;
     }
-    const rawData = { type: ITEM_TYPE, name, shops: selection, needed: neededInput.checked };
+    const needed = editingItem?.initialNeeded ?? neededInput.checked;
+    const rawData = { type: ITEM_TYPE, name, shops: selection, needed };
     const success = await runOperation(editorStatus, "品目を保存中…", "品目を保存できませんでした。再読み込みして確認してください。", async () => {
       if (editingItem) {
         await api("update", { id: editingItem.id, rawData });
-        Object.assign(editingItem, rawData);
+        Object.assign(editingItem, { name, shops: selection });
       } else {
         const { record } = await api("create", { rawData });
-        items.push({ ...rawData, id: record.id });
+        items.push({ ...rawData, initialNeeded: needed, id: record.id });
       }
     });
     if (success) {
@@ -328,6 +369,7 @@ function init() {
     const success = await runOperation(editorStatus, "品目を削除中…", "品目を削除できませんでした。", async () => {
       await api("delete", { id });
       items = items.filter((item) => item.id !== id);
+      pendingStates.delete(id);
     });
     if (success) {
       renderList();
@@ -336,8 +378,7 @@ function init() {
     }
   });
 
-  shoppingView.addEventListener("click", () => changeView(true));
-  allView.addEventListener("click", () => changeView(false));
+  saveStatesButton.addEventListener("click", saveStates);
   refreshButton.addEventListener("click", load);
   addItemButton.addEventListener("click", () => openEditor());
   addShopButton.addEventListener("click", addShop);
@@ -354,7 +395,7 @@ function init() {
     }
   });
   dialog.addEventListener("close", () => {
-    (editorTrigger?.isConnected ? editorTrigger : allView).focus();
+    (editorTrigger?.isConnected ? editorTrigger : addItemButton).focus();
   });
   setupLogout(logoutButton);
   load();

@@ -14,7 +14,14 @@
   gap: 8px;
 }
 
-.supplies-toolbar button,
+.supplies-toolbar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 8px 0;
+  background: #111;
+}
+
 .supply-actions button {
   min-height: 44px;
 }
@@ -63,9 +70,10 @@
   padding-bottom: 0;
 }
 
-.supply-row > div:first-child {
+.supply-row > .supply-check {
   flex: 1 1 9rem;
   min-width: 0;
+  min-height: 44px;
   overflow-wrap: anywhere;
 }
 
