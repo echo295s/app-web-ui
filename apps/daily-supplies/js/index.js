@@ -149,15 +149,23 @@ function init() {
     const label = element("label", "supply-check");
     const checkbox = element("input");
     checkbox.type = "checkbox";
+    checkbox.value = item.id;
     checkbox.checked = isNeeded(item);
     checkbox.setAttribute("aria-label", `${item.name}：必要`);
     const details = element("div");
-    const status = element("span", "supply-state", stateLabel(checkbox.checked));
     checkbox.addEventListener("change", () => {
+      const hadFocus = document.activeElement === checkbox;
       changeNeeded(item, checkbox.checked);
-      status.textContent = stateLabel(checkbox.checked);
+      renderList();
+      if (hadFocus) {
+        const updated = [...shopList.querySelectorAll("input")].find((input) => input.value === checkbox.value);
+        updated?.focus({ preventScroll: true });
+      }
     });
-    details.append(element("strong", "", item.name), status);
+    details.append(
+      element("strong", "", item.name),
+      element("span", "supply-state", stateLabel(checkbox.checked)),
+    );
     label.append(checkbox, details);
     row.append(label);
     return row;
@@ -233,6 +241,9 @@ function init() {
       }
     } else if (sortedItems.length) {
       const rows = element("ul", "supply-items");
+      if (mode === "registration") {
+        sortedItems.sort((first, second) => Number(isNeeded(second)) - Number(isNeeded(first)));
+      }
       rows.append(...sortedItems.map(mode === "registration" ? renderRegistrationItem : renderEditingItem));
       shopList.append(rows);
     } else {
