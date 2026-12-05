@@ -6,7 +6,7 @@
     <title>日用品管理</title>
     <link rel="icon" href="../../favicon.ico" />
     <link rel="stylesheet" href="../../style.css?app=app-web-ui" />
-    <link rel="stylesheet" href="./style.css?v=tab-divider" />
+    <link rel="stylesheet" href="./style.css?v=purchase-undo" />
   </head>
   <body>
     <main>
@@ -32,7 +32,7 @@
       </div>
 
       <p id="list-status" class="supply-status" role="status"></p>
-      <div id="shop-list" class="shop-list"></div>
+      <div id="shop-list"></div>
 
       <dialog id="item-dialog" aria-labelledby="item-heading">
         <form id="item-form">
@@ -72,6 +72,6 @@
         document.querySelector("#local-file-message").hidden = false;
       }
     </script>
-    <script type="module" src="./js/index.js?v=tab-layout"></script>
+    <script type="module" src="./js/index.js?v=shop-count"></script>
   </body>
 </html>

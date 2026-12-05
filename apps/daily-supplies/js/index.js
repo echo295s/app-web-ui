@@ -81,6 +81,7 @@ function init() {
 
   let items = [];
   const pendingStates = new Map();
+  const recentPurchases = new Set();
   let mode = "shopping";
   let loaded = false;
   let busy = false;
@@ -126,6 +127,9 @@ function init() {
   }
 
   function changeNeeded(item, needed) {
+    if (needed) {
+      recentPurchases.delete(item.id);
+    }
     if (needed === item.needed) {
       pendingStates.delete(item.id);
     } else {
@@ -177,41 +181,45 @@ function init() {
   }
 
   function renderShoppingItem(item) {
+    const needed = isNeeded(item);
     const row = element("li", "supply-row");
+    row.classList.toggle("purchased", !needed);
     const actions = element("div", "supply-actions");
-    const purchased = itemAction("購入済み", item);
-    purchased.addEventListener("click", () => {
-      const hadFocus = document.activeElement === purchased;
-      const buttonIndex = [...shopList.querySelectorAll("button")].indexOf(purchased);
-      changeNeeded(item, false);
+    const button = itemAction(needed ? "購入済み" : "元に戻す", item);
+    button.addEventListener("click", () => {
+      const hadFocus = document.activeElement === button;
+      const buttonIndex = [...shopList.querySelectorAll("button")].indexOf(button);
+      if (needed) {
+        recentPurchases.add(item.id);
+      }
+      changeNeeded(item, !needed);
       renderList();
-      listStatus.textContent = `${item.name}を「いまは不要」にしました。`;
       if (hadFocus) {
-        const buttons = shopList.querySelectorAll("button");
-        const nextButton = buttons[Math.min(buttonIndex, buttons.length - 1)] ?? saveStatesButton;
-        nextButton.focus({ preventScroll: true });
+        shopList.querySelectorAll("button")[buttonIndex]?.focus({ preventScroll: true });
       }
     });
-    actions.append(purchased);
+    actions.append(button);
     row.append(element("strong", "supply-details", item.name), actions);
     return row;
   }
 
-  function renderShoppingList(neededItems) {
-    const groups = groupItems(neededItems);
+  function renderShoppingList(visibleItems) {
+    // Keep the shop and row order stable while purchases can still be undone.
+    const groups = groupItems(visibleItems);
+    const totalNeeded = visibleItems.filter(isNeeded).length;
     for (const group of groups) {
-      const card = element("section", "panel shop-card");
+      const section = element("section", "shop-group");
       const heading = element("div", "shop-heading");
       heading.append(element("h2", "", group.name));
-      const count = group.items.length;
-      const complete = count === neededItems.length;
-      const label = `${count}/${neededItems.length}品${complete ? " · 全品そろう" : ""}`;
+      const count = group.items.filter(isNeeded).length;
+      const complete = totalNeeded > 0 && count === totalNeeded;
+      const label = count === 0 ? "残りなし" : `${count}/${totalNeeded}品`;
       heading.append(element("span", complete ? "shop-count complete" : "shop-count", label));
 
       const rows = element("ul", "supply-items");
       rows.append(...group.items.map(renderShoppingItem));
-      card.append(heading, rows);
-      shopList.append(card);
+      section.append(heading, rows);
+      shopList.append(section);
     }
   }
 
@@ -219,18 +227,16 @@ function init() {
     shopList.replaceChildren();
     const sortedItems = [...items].sort((first, second) => byName(first.name, second.name));
     if (mode === "shopping") {
-      const neededItems = sortedItems.filter(isNeeded);
-      if (neededItems.length) {
-        renderShoppingList(neededItems);
+      const visibleItems = sortedItems.filter((item) => isNeeded(item) || recentPurchases.has(item.id));
+      if (visibleItems.length) {
+        renderShoppingList(visibleItems);
       } else {
         shopList.append(element("p", "empty-message", "買うものはありません。"));
       }
     } else if (sortedItems.length) {
-      const card = element("section", "panel shop-card");
       const rows = element("ul", "supply-items");
       rows.append(...sortedItems.map(mode === "registration" ? renderRegistrationItem : renderEditingItem));
-      card.append(rows);
-      shopList.append(card);
+      shopList.append(rows);
     } else {
       shopList.append(element("p", "empty-message", "日用品を追加してください。"));
     }
@@ -285,6 +291,12 @@ function init() {
           pendingStates.delete(id);
         }
       }
+      for (const id of recentPurchases) {
+        const item = nextItemsById.get(id);
+        if (!item || isNeeded(item)) {
+          recentPurchases.delete(id);
+        }
+      }
       items = nextItems;
       loaded = true;
     });
@@ -306,6 +318,7 @@ function init() {
         item.needed = isNeeded(item);
       }
       pendingStates.clear();
+      recentPurchases.clear();
     });
     if (success) {
       renderList();
@@ -396,6 +409,7 @@ function init() {
       await api("delete", { id });
       items = items.filter((item) => item.id !== id);
       pendingStates.delete(id);
+      recentPurchases.delete(id);
     });
     if (success) {
       renderList();

@@ -65,14 +65,13 @@
   min-height: 44px;
 }
 
-.shop-list {
-  display: grid;
-  gap: 14px;
+.shop-group {
+  padding-top: 12px;
 }
 
-.shop-card {
-  gap: 8px;
-  margin: 0;
+.shop-group + .shop-group {
+  margin-top: 16px;
+  border-top: 1px solid #444;
 }
 
 .shop-heading h2 {
@@ -120,6 +119,11 @@
   flex: 1 1 8rem;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.supply-row.purchased .supply-details {
+  color: #bbb;
+  text-decoration: line-through;
 }
 
 .supply-state {
