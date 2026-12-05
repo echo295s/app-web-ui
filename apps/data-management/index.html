@@ -5,13 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>データ管理</title>
     <link rel="icon" href="../../favicon.ico" />
-    <link rel="stylesheet" href="../../style.css?app=app-web-ui" />
+    <link rel="stylesheet" href="../../style.css?app=app-web-ui-footer-row" />
   </head>
   <body>
     <main>
       <div class="page-header">
         <h1>データ管理</h1>
-        <a class="button-link" href="../index.html">アプリ選択へ</a>
       </div>
 
       <section class="panel" aria-labelledby="post-heading">
@@ -138,7 +137,6 @@
       <section class="panel" aria-labelledby="list-heading">
         <div class="section-header">
           <h2 id="list-heading">データ一覧</h2>
-          <button id="refresh-button" type="button">更新</button>
         </div>
 
         <form id="search-form" class="tools">
@@ -183,10 +181,11 @@
       </section>
 
       <div class="logout-area">
+        <a class="button-link" href="../index.html">アプリ選択へ</a>
         <button id="logout-button" type="button">ログアウト</button>
       </div>
     </main>
 
-    <script type="module" src="./js/index.js"></script>
+    <script type="module" src="./js/index.js?v=footer-nav"></script>
   </body>
 </html>

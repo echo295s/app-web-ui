@@ -61,7 +61,6 @@ function init() {
   }
 
   const modeButtons = document.querySelectorAll("[data-mode]");
-  const refreshButton = document.querySelector("#refresh-button");
   const addItemButton = document.querySelector("#add-item-button");
   const saveStatesButton = document.querySelector("#save-states-button");
   const listStatus = document.querySelector("#list-status");
@@ -94,7 +93,6 @@ function init() {
 
   function setBusy(value) {
     busy = value;
-    refreshButton.disabled = value;
     modeButtons.forEach((button) => { button.disabled = value; });
     addItemButton.disabled = value || !loaded;
     itemFields.disabled = value;
@@ -281,21 +279,8 @@ function init() {
           nextItems.push({ ...data, initialNeeded: data.needed, id: record.id });
         }
       }
-      const nextItemsById = new Map(nextItems.map((item) => {
+      for (const item of nextItems) {
         item.needed = savedStates.get(item.id) ?? item.initialNeeded;
-        return [item.id, item];
-      }));
-      for (const [id, needed] of pendingStates) {
-        const item = nextItemsById.get(id);
-        if (!item || item.needed === needed) {
-          pendingStates.delete(id);
-        }
-      }
-      for (const id of recentPurchases) {
-        const item = nextItemsById.get(id);
-        if (!item || isNeeded(item)) {
-          recentPurchases.delete(id);
-        }
       }
       items = nextItems;
       loaded = true;
@@ -422,7 +407,6 @@ function init() {
     button.addEventListener("click", () => changeMode(button.dataset.mode));
   });
   saveStatesButton.addEventListener("click", saveStates);
-  refreshButton.addEventListener("click", load);
   addItemButton.addEventListener("click", () => openEditor());
   addShopButton.addEventListener("click", addShop);
   newShopInput.addEventListener("keydown", (event) => {

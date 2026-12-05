@@ -28,7 +28,6 @@ export function initPostPage() {
   const listResult = document.querySelector("#list-result");
   const recordsBody = document.querySelector("#records-body");
   const logoutButton = document.querySelector("#logout-button");
-  const refreshButton = document.querySelector("#refresh-button");
   const searchInput = document.querySelector("#search-input");
   const searchTarget = document.querySelector("#search-target");
   const formattedRecords = document.querySelector("#formatted-records");
@@ -114,9 +113,6 @@ export function initPostPage() {
     if (formattedListResult) {
       formattedListResult.textContent = "取得中...";
     }
-    if (refreshButton) {
-      refreshButton.disabled = true;
-    }
 
     try {
       const data = await requestJson({
@@ -154,10 +150,6 @@ export function initPostPage() {
     } finally {
       if (requestId === latestRecordsRequestId) {
         isLoadingRecords = false;
-      }
-
-      if (refreshButton && requestId === latestRecordsRequestId) {
-        refreshButton.disabled = false;
       }
     }
   };
@@ -239,10 +231,6 @@ export function initPostPage() {
       }
     }
   });
-
-  if (refreshButton) {
-    refreshButton.addEventListener("click", () => loadRecords());
-  }
 
   formattedTabs.forEach((tab) => {
     tab.addEventListener("click", () => {

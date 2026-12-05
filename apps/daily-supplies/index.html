@@ -5,14 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>日用品管理</title>
     <link rel="icon" href="../../favicon.ico" />
-    <link rel="stylesheet" href="../../style.css?app=app-web-ui" />
+    <link rel="stylesheet" href="../../style.css?app=app-web-ui-footer-row" />
     <link rel="stylesheet" href="./style.css?v=purchase-undo" />
   </head>
   <body>
     <main>
       <header class="page-header">
         <h1>日用品管理</h1>
-        <a class="button-link" href="../index.html">アプリ選択へ</a>
       </header>
 
       <p id="local-file-message" class="supply-status" role="status" hidden>
@@ -25,7 +24,6 @@
           <button class="preset-tab" type="button" data-mode="editing" aria-pressed="false">編集</button>
         </div>
         <div class="supply-actions">
-          <button id="refresh-button" type="button">再読み込み</button>
           <button id="add-item-button" type="button" disabled hidden>品目を追加</button>
           <button id="save-states-button" class="submit-button" type="button" disabled>状態を登録</button>
         </div>
@@ -64,6 +62,7 @@
       </dialog>
 
       <div class="logout-area">
+        <a class="button-link" href="../index.html">アプリ選択へ</a>
         <button id="logout-button" type="button">ログアウト</button>
       </div>
     </main>
@@ -72,6 +71,6 @@
         document.querySelector("#local-file-message").hidden = false;
       }
     </script>
-    <script type="module" src="./js/index.js?v=shop-count"></script>
+    <script type="module" src="./js/index.js?v=footer-nav"></script>
   </body>
 </html>

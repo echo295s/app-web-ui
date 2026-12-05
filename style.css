@@ -322,6 +322,7 @@ select {
 .logout-area {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
   margin-top: 24px;
 }
 
@@ -611,7 +612,7 @@ td:nth-child(2) {
   }
 
   .logout-area {
-    align-items: stretch;
+    flex-direction: column;
   }
 
   .button-row {
