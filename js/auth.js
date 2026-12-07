@@ -11,6 +11,6 @@ export function handleUnauthorized(data) {
   }
 
   clearSessionToken();
-  redirectToLogin();
+  redirectToLogin({ returnAfterLogin: true });
   return true;
 }

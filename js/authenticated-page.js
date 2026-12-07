@@ -7,7 +7,7 @@ export function requireSession() {
     return true;
   }
 
-  redirectToLogin();
+  redirectToLogin({ returnAfterLogin: true });
   return false;
 }
 

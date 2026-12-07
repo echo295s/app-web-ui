@@ -1,6 +1,6 @@
 ﻿import { requestJson } from "../api.js";
 import { getSessionToken, setSessionToken } from "../session.js";
-import { redirectToAppSelector } from "../navigation.js";
+import { redirectAfterLogin } from "../navigation.js";
 
 export function initLoginPage() {
   const loginForm = document.querySelector("#login-form");
@@ -11,7 +11,7 @@ export function initLoginPage() {
   }
 
   if (getSessionToken()) {
-    redirectToAppSelector();
+    redirectAfterLogin();
     return;
   }
 
@@ -28,7 +28,7 @@ export function initLoginPage() {
 
       if (data.status === "success" && token) {
         setSessionToken(token);
-        redirectToAppSelector();
+        redirectAfterLogin();
         return;
       }
 
