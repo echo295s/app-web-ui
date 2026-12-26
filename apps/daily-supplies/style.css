@@ -33,6 +33,20 @@
   min-width: 0;
 }
 
+.snapshot-notice {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #a16207;
+  border-radius: 4px;
+}
+
+.snapshot-notice p {
+  margin: 0;
+}
+
 .supplies-footer {
   display: grid;
   gap: 8px;

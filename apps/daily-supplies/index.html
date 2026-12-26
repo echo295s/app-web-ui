@@ -6,7 +6,7 @@
     <title>日用品管理</title>
     <link rel="icon" href="../../favicon.ico" />
     <link rel="stylesheet" href="../../style.css?app=app-web-ui-footer-row" />
-    <link rel="stylesheet" href="./style.css?v=mobile-footer-actions" />
+    <link rel="stylesheet" href="./style.css?v=local-copy" />
   </head>
   <body>
     <main>
@@ -17,6 +17,10 @@
       <p id="local-file-message" class="supply-status" role="status" hidden>
         この画面をファイルとして開くと、品目を追加できません。Web サーバーのログイン画面から日用品管理を開いてください。
       </p>
+      <section id="snapshot-notice" class="snapshot-notice" aria-label="複製データの表示" hidden>
+        <p id="snapshot-message"></p>
+        <button id="login-button" type="button">ログイン</button>
+      </section>
       <div class="supplies-toolbar">
         <div class="preset-tabs mode-tabs" role="group" aria-label="モード">
           <button class="preset-tab active" type="button" data-mode="shopping" aria-pressed="true">買物</button>
@@ -73,6 +77,6 @@
         document.querySelector("#local-file-message").hidden = false;
       }
     </script>
-    <script type="module" src="./js/index.js?v=registration-sort"></script>
+    <script type="module" src="./js/index.js?v=local-copy"></script>
   </body>
 </html>

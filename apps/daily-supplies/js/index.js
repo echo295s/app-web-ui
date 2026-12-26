@@ -1,21 +1,13 @@
 import { requestJson } from "../../../js/api.js";
 import { handleUnauthorized } from "../../../js/auth.js";
-import { requireSession, setupLogout } from "../../../js/authenticated-page.js";
-import { getSessionToken } from "../../../js/session.js";
+import { setupLogout } from "../../../js/authenticated-page.js";
+import { redirectToLogin } from "../../../js/navigation.js";
+import { clearSessionToken, getSessionToken } from "../../../js/session.js";
+import { fetchItems, ITEM_TYPE, loadSnapshot, saveSnapshot, STATE_TYPE } from "./store.js";
 
-const ITEM_TYPE = "daily-supplies-item";
-const STATE_TYPE = "daily-supplies-states";
 const collator = new Intl.Collator("ja");
 const byName = (first, second) => collator.compare(first, second);
 const stateLabel = (needed) => needed ? "必要" : "いまは不要";
-
-function readData(record) {
-  try {
-    return JSON.parse(record.rawData);
-  } catch {
-    return null;
-  }
-}
 
 function groupItems(items) {
   const groups = new Map();
@@ -56,10 +48,11 @@ function element(tag, className, text) {
 }
 
 function init() {
-  if (!requireSession()) {
-    return;
-  }
-
+  const toolbar = document.querySelector(".supplies-toolbar");
+  const footer = document.querySelector(".supplies-footer");
+  const snapshotNotice = document.querySelector("#snapshot-notice");
+  const snapshotMessage = document.querySelector("#snapshot-message");
+  const loginButton = document.querySelector("#login-button");
   const modeButtons = document.querySelectorAll("[data-mode]");
   const addItemButton = document.querySelector("#add-item-button");
   const saveStatesButton = document.querySelector("#save-states-button");
@@ -83,6 +76,7 @@ function init() {
   const recentPurchases = new Set();
   let mode = "shopping";
   let loaded = false;
+  let readOnly = false;
   let busy = false;
   let editingItem = null;
   let editorTrigger = null;
@@ -190,6 +184,10 @@ function init() {
     const needed = isNeeded(item);
     const row = element("li", "supply-row");
     row.classList.toggle("purchased", !needed);
+    if (readOnly) {
+      row.append(element("strong", "supply-details", item.name));
+      return row;
+    }
     const actions = element("div", "supply-actions");
     const button = itemAction(needed ? "購入済み" : "元に戻す", item);
     button.addEventListener("click", () => {
@@ -269,34 +267,36 @@ function init() {
     }
   }
 
+  function showSnapshot() {
+    readOnly = true;
+    toolbar.hidden = true;
+    footer.hidden = true;
+    snapshotNotice.hidden = false;
+    const snapshot = loadSnapshot();
+    if (!snapshot) {
+      snapshotMessage.textContent = "このブラウザーには、まだ日用品データの複製がありません。一度ログインすると、次回からログインなしで表示できます。";
+      return;
+    }
+    snapshotMessage.textContent = `未ログインのため、このブラウザーに保存された複製を表示しています（${snapshot.savedAt.toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" })} 時点）。最新の内容ではない可能性があります。変更するにはログインしてください。`;
+    items = snapshot.items;
+    renderList();
+  }
+
   async function load() {
+    let expired = false;
     const success = await runOperation(listStatus, "読み込み中…", "一覧を読み込めませんでした。再読み込みしてください。", async () => {
-      const { records } = await api("list");
-      const nextItems = [];
-      const savedStates = new Map();
-      for (const record of records) {
-        const data = readData(record);
-        // GAS lists appended records in sheet order. Later batches override earlier choices.
-        if (data?.type === STATE_TYPE && data.states && typeof data.states === "object") {
-          for (const [id, needed] of Object.entries(data.states)) {
-            if (typeof needed === "boolean") {
-              savedStates.set(id, needed);
-            }
-          }
-        }
-        if (data?.type === ITEM_TYPE && typeof data.name === "string" &&
-            typeof data.needed === "boolean" && Array.isArray(data.shops) &&
-            data.shops.length > 0 && data.shops.every((shop) => typeof shop === "string")) {
-          nextItems.push({ ...data, initialNeeded: data.needed, id: record.id });
-        }
+      const fetched = await fetchItems();
+      if (fetched === null) {
+        expired = true;
+        return;
       }
-      for (const item of nextItems) {
-        item.needed = savedStates.get(item.id) ?? item.initialNeeded;
-      }
-      items = nextItems;
+      items = fetched;
       loaded = true;
     });
-    if (success) {
+    if (expired) {
+      clearSessionToken();
+      showSnapshot();
+    } else if (success) {
       renderList();
     }
   }
@@ -315,6 +315,7 @@ function init() {
       }
       pendingStates.clear();
       recentPurchases.clear();
+      saveSnapshot(items);
     });
     if (success) {
       renderList();
@@ -388,6 +389,7 @@ function init() {
         const { record } = await api("create", { rawData });
         items.push({ ...rawData, initialNeeded: needed, id: record.id });
       }
+      saveSnapshot(items);
     });
     if (success) {
       renderList();
@@ -406,6 +408,7 @@ function init() {
       items = items.filter((item) => item.id !== id);
       pendingStates.delete(id);
       recentPurchases.delete(id);
+      saveSnapshot(items);
     });
     if (success) {
       renderList();
@@ -435,8 +438,13 @@ function init() {
   dialog.addEventListener("close", () => {
     (editorTrigger?.isConnected ? editorTrigger : addItemButton).focus();
   });
+  loginButton.addEventListener("click", () => redirectToLogin({ returnAfterLogin: true }));
   setupLogout(logoutButton);
-  load();
+  if (getSessionToken()) {
+    load();
+  } else {
+    showSnapshot();
+  }
 }
 
 init();
